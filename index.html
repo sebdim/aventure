@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notre aventure</title>
+<meta name="claude:search" content="Aventure en trois étapes : une carte au trésor à énigmes, une invitation à un rendez-vous à composer puis envoyer sur WhatsApp, et un album 2027 dont une case s’ouvre chaque mois. Fond nuit prune, cartes crème.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;background:#22081d;color:#fbe9ee;font-family:Fraunces,Georgia,serif;text-align:center}
+main{max-width:400px;margin:auto;padding:28px 16px;min-height:100vh}
+h1{font-size:1.7rem;margin:6px 0 16px}
+#carte{background:#fbe9ee;color:#3d1232;border-radius:22px;padding:20px 14px}
+h2{margin:0 0 14px}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,a.btn{font:inherit;border:0;border-radius:16px;padding:14px 8px;background:#3d1232;color:#fbe9ee;cursor:pointer;text-decoration:none}
+.choix span{display:block;font-size:2rem}
+a.btn{display:block;background:#1f8a5b;color:#fff;margin:14px 0}
+#retour{background:none;color:inherit;text-decoration:underline;margin-top:12px}
+#plan{display:flex;justify-content:space-between;background:#e9d3a3;border-radius:14px;padding:12px 18px;margin-bottom:14px;font-size:1.8rem;border:2px dashed #8a6a35}
+.album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.album button{min-height:74px;padding:8px 4px}.album button:disabled{opacity:.4;cursor:default}
+.plein{width:100%;margin-top:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p>M'BLACK &amp; RAÏSSA</p>
+<h1 id="titre"></h1>
+<section id="carte" aria-live="polite"><h2 id="q"></h2><div id="zone"></div><button id="retour">Retour</button></section>
+</main>
+<script>
+// À personnaliser : remplacez les choix par ceux que vous pouvez vraiment offrir.
+const etapes=[
+['Quel jour ?',[['🎆','Le 31 au soir'],['☀️','Le 1er janvier'],['🗓️','Samedi 2 janvier'],['🌤️','Dimanche 3 janvier']]],
+['À quelle heure ?',[['🥐','Le matin'],['🍽️','À midi'],['🌅','Au coucher du soleil'],['🌙','En soirée']]],
+['Où allons-nous ?',[['🏖️','À la plage'],['🍴','Au restaurant'],['🎬','Au cinéma'],['🏠','À la maison']]],
+['Qu’est-ce qu’on mange ?',[['🐟','Poisson braisé'],['🍕','Pizza'],['🍨','Glaces'],['🎁','Surprends-moi']]]];
+// Carte au trésor : question, réponses, numéro de la bonne réponse (à partir de 0).
+const enigmes=[
+['Je m’ouvre sans clé et je parfume la main qui me tient. Qui suis-je ?',['Une boîte','Une rose','Un livre','Une porte'],1],
+['Je change de forme chaque soir mais je reviens toujours. Qui suis-je ?',['La lune','La pluie','Le vent','Une bougie'],0],
+['Plus on me partage, plus je grandis. Qui suis-je ?',['Un gâteau','L’argent','La joie','Le temps'],2]];
+// Album : une promesse par mois.
+const promesses=['Une balade au bord de la mer','Un dîner que je prépare','Une journée photos','Une sortie glaces','Un film choisi par toi','Un pique-nique','Une surprise','Une soirée jeux','Une nouvelle adresse à tester','Une après-midi sans téléphone','Une lettre écrite à la main','Notre bilan de l’année, à deux'];
+const mois=['Janv.','Févr.','Mars','Avril','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
+const $=i=>document.getElementById(i);
+let s={phase:0,n:0,rep:[]};
+try{Object.assign(s,JSON.parse(localStorage.getItem('aventure')||'{}'))}catch(e){}
+function sauver(){try{localStorage.setItem('aventure',JSON.stringify(s))}catch(e){}}
+function el(type,parent,texte,classe){const x=document.createElement(type);if(texte)x.textContent=texte;if(classe)x.className=classe;parent.append(x);return x}
+const gages=['Envoie-moi un vocal en chantant dix secondes.','Envoie-moi un selfie avec ta plus drôle de grimace.','Raconte-moi une blague en vocal.','Dis trois choses que tu aimes chez moi.','Envoie-moi une photo de ce que tu vois là, tout de suite.','Imite ma façon de parler dans un vocal.'];
+const codes=['PAPILLON','MANGUE','ETOILE','CACAO','LAGUNE','SOLEIL'];
+function gage(g,msg){
+ g.hidden=true;const k=(s.ng||0)%6;msg.textContent='Raté ! Ton gage : '+gages[k];const bloc=el('div',msg.parentNode);
+ const a=el('a',bloc,'Envoyer ma preuve sur WhatsApp','btn');a.href='https://wa.me/?text='+encodeURIComponent('Mon gage n°'+(k+1)+' : '+gages[k]+' Voici ma preuve, envoie-moi le code !');a.target='_blank';a.rel='noopener';
+ const champ=el('input',bloc);champ.placeholder='Code reçu';champ.setAttribute('aria-label','Code reçu');champ.autocomplete='off';champ.style.cssText='width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid #3d1232;text-align:center';
+ const err=el('p',bloc);
+ el('button',bloc,'Valider le code','plein').onclick=()=>{if(champ.value.trim().toUpperCase().replace(/[ÉÈ]/g,'E')!==codes[k]){err.textContent='Ce n’est pas le bon code.';return}s.gage=0;s.ng=(s.ng||0)+1;sauver();bloc.remove();msg.textContent='Gage validé, à toi !';g.hidden=false}}
+function feu(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ [[.5,.35],[.22,.55],[.78,.5]].forEach(([px,py],v)=>{for(let i=0;i<36;i++){const d=document.createElement('i');d.style.cssText='position:fixed;z-index:9;pointer-events:none;width:10px;height:10px;border-radius:50%;left:'+px*100+'%;top:'+py*100+'%;background:'+['#ff3d6e','#ffb300','#2fbf71','#3d8bff','#b36bff'][i%5];document.body.append(d);const a=i/36*6.283,r=70+Math.random()*100;d.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+Math.cos(a)*r+'px,'+Math.sin(a)*r+'px)',opacity:1,offset:.6},{transform:'translate('+Math.cos(a)*r*1.15+'px,'+(Math.sin(a)*r+70)+'px)',opacity:0}],{duration:1100,delay:v*220,easing:'ease-out',fill:'both'}).onfinish=()=>d.remove()}})}
+function montrer(){
+ const z=$('zone'),rep=s.rep;z.innerHTML='';$('retour').hidden=!(s.phase==1&&rep.length);
+ $('titre').textContent=['Étape 1 · La carte au trésor','Étape 2 · Compose notre rendez-vous','Étape 3 · Notre album 2027'][s.phase];
+ if(s.phase==0){const e=enigmes[s.n];$('q').textContent='Énigme '+(s.n+1)+' sur 3';
+  const plan=el('div',z);plan.id='plan';[0,1,2].forEach(i=>el('span',plan,i<s.n?'📍':'❔'));el('span',plan,'💎');
+  el('p',z,e[0]);const g=el('div',z,'','choix'),msg=el('p',z);
+  e[1].forEach((r,i)=>{el('button',g,r).onclick=()=>{if(i!=e[2]){s.gage=1;sauver();gage(g,msg);return}feu();if(++s.n>=3){s.n=0;s.phase=1;s.tresor=1}sauver();montrer()}});if(s.gage)gage(g,msg);return}
+ if(s.phase==1&&s.tresor){$('retour').hidden=true;$('q').textContent='Tu as trouvé le trésor !';const c=el('button',z,'🎁');c.style.cssText='font-size:5rem;background:none';c.setAttribute('aria-label','Ouvrir le coffre');const m=el('p',z,'Touche le coffre pour l’ouvrir.');
+  c.onclick=()=>{c.onclick=null;c.textContent='💌';feu();m.textContent='Le trésor : un rendez-vous avec moi, et c’est toi qui le composes.';el('button',z,'Composer le rendez-vous','plein').onclick=()=>{s.tresor=0;sauver();montrer()}};return}
+ if(s.phase==1){const e=etapes[rep.length];
+  if(e){$('q').textContent=e[0];const g=el('div',z,'','choix');e[1].forEach(([ic,nom])=>{const b=el('button',g);el('span',b,ic);b.append(nom);b.onclick=()=>{rep.push(nom);sauver();montrer()}});return}
+  $('q').textContent='Notre rendez-vous';
+  const texte='J’ai choisi notre rendez-vous !\nJour : '+rep[0]+'\nHeure : '+rep[1]+'\nLieu : '+rep[2]+'\nRepas : '+rep[3];
+  el('p',z,texte).style.whiteSpace='pre-line';
+  const a=el('a',z,'Envoyer sur WhatsApp','btn');a.href='https://wa.me/?text='+encodeURIComponent(texte);a.target='_blank';a.rel='noopener';
+  el('button',z,'Débloquer l’album 2027','plein').onclick=()=>{s.phase=2;sauver();montrer()};return}
+ $('q').textContent='Une case par mois';
+ const g=el('div',z,'','album'),msg=el('p',z,'Janvier est déjà ouvert. Les autres mois s’ouvriront à leur date.'),auj=new Date();
+ mois.forEach((m,i)=>{const libre=i==0||auj>=new Date(2027,i,1),b=el('button',g,(libre?'🎁 ':'🔒 ')+m);b.disabled=!libre;b.onclick=()=>msg.textContent=m+' : '+promesses[i]});
+ const suivant=mois.findIndex((m,i)=>i>0&&auj<new Date(2027,i,1));if(suivant>0)el('p',z,'Prochaine case ('+mois[suivant]+') dans '+Math.ceil((new Date(2027,suivant,1)-auj)/864e5)+' jours.');
+ const r=el('button',z,'Recommencer l’aventure','plein');r.onclick=()=>{if(!r.dataset.sur){r.dataset.sur=1;r.textContent='Toucher encore pour tout effacer';return}s={phase:0,n:0,rep:[]};sauver();montrer()};
+}
+$('retour').onclick=()=>{s.rep.pop();sauver();montrer()};montrer();
+</script>
+</body>
+</html>
